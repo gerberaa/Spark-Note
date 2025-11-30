@@ -545,12 +545,15 @@ if __name__ == "__main__":
     import uvicorn
     import socket
     
+    # Get port from environment (for Koyeb/Railway/etc)
+    port = int(os.getenv("PORT", 8000))
+    
     # Get local IP
     hostname = socket.gethostname()
     local_ip = socket.gethostbyname(hostname)
     
     print(f"\n🚀 Server running at:")
-    print(f"   Local:   http://localhost:8000")
-    print(f"   Network: http://{local_ip}:8000\n")
+    print(f"   Local:   http://localhost:{port}")
+    print(f"   Network: http://{local_ip}:{port}\n")
     
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=port)
