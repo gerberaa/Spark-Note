@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#6B46C1">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
+    <title>Публічна нотатка | Spark Notes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* Додаткові стилі для shared сторінки */
+        .shared-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: calc(100vh - 48px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .shared-note-card {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px var(--shadow);
+            border: 1px solid var(--border);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .shared-note-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .shared-note-avatar {
+            width: 56px;
+            height: 56px;
+            min-width: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+            text-transform: uppercase;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .shared-note-title {
+            font-family: "Science Gothic", sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+            line-height: 1.3;
+            flex: 1;
+        }
+
+        .shared-note-content {
+            font-size: 16px;
+            line-height: 1.7;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: var(--bg-primary);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+            flex: 1;
+            min-height: 120px;
+        }
+
+        /* Форматування тексту */
+        .shared-note-content strong { font-weight: 700; }
+        .shared-note-content em { font-style: italic; }
+        .shared-note-content u { text-decoration: underline; }
+        .shared-note-content del { text-decoration: line-through; opacity: 0.7; }
+        .shared-note-content code {
+            background: var(--bg-secondary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .shared-note-content blockquote {
+            border-left: 3px solid var(--accent);
+            padding-left: 12px;
+            margin: 8px 0;
+            color: var(--text-secondary);
+        }
+        .shared-note-content .spoiler {
+            background: var(--text-primary);
+            color: var(--text-primary);
+            border-radius: 4px;
+            padding: 0 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .shared-note-content .spoiler.revealed {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .shared-note-gallery {
+            margin-bottom: 20px;
+        }
+
+        .shared-gallery-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .shared-gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+        }
+
+        .shared-gallery-item {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            background: var(--bg-primary);
+        }
+
+        .shared-gallery-item:hover {
+            transform: scale(1.03);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+        }
+
+        .shared-gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .shared-note-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .shared-note-date {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .shared-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .shared-actions .btn {
+            flex: 1;
+        }
+
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+            gap: 16px;
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+            text-align: center;
+            gap: 16px;
+            padding: 40px;
+        }
+
+        .error-icon {
+            font-size: 64px;
+            opacity: 0.5;
+        }
+
+        .error-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .error-message {
+            color: var(--text-secondary);
+            max-width: 300px;
+        }
+
+        /* Avatar colors */
+        .color-purple { background: linear-gradient(135deg, #9333ea, #7c3aed); }
+        .color-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .color-red { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .color-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+        .color-yellow { background: linear-gradient(135deg, #eab308, #ca8a04); }
+        .color-pink { background: linear-gradient(135deg, #ec4899, #db2777); }
+        .color-indigo { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+        .color-orange { background: linear-gradient(135deg, #f97316, #ea580c); }
+        .color-teal { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+        .color-rose { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+        .color-cyan { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+        .color-gray { background: linear-gradient(135deg, #6b7280, #4b5563); }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 60px;
+            right: 16px;
+            z-index: 10001;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: toastSlideIn 0.3s ease;
+            max-width: 320px;
+        }
+
+        .toast.success { border-left: 4px solid #22c55e; }
+        .toast.error { border-left: 4px solid #ef4444; }
+        .toast.info { border-left: 4px solid var(--accent); }
+
+        .toast-icon { font-size: 18px; }
+        .toast-message { font-size: 14px; color: var(--text-primary); }
+
+        @keyframes toastSlideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Image viewer overlay */
+        .image-viewer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            cursor: pointer;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .image-viewer-overlay img {
+            max-width: 90vw;
+            max-height: 90vh;
+            object-fit: contain;
+            border-radius: 12px;
+            animation: scaleIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .shared-container {
+                padding: 16px;
+            }
+
+            .shared-note-card {
+                padding: 20px;
+                border-radius: 16px;
+            }
+
+            .shared-note-avatar {
+                width: 48px;
+                height: 48px;
+                min-width: 48px;
+                font-size: 20px;
+                border-radius: 14px;
+            }
+
+            .shared-note-title {
+                font-size: 18px;
+            }
+
+            .shared-actions {
+                flex-direction: column;
+            }
+
+            .shared-gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="tg-bar">
+                <a href="/" class="tg-bar-back" style="text-decoration: none; color: var(--text-secondary);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                    </svg>
+                </a>
+                <h1 class="title">Spark Notes</h1>
+                <div style="width: 40px;"></div>
+            </div>
+        </header>
+
+        <div class="shared-container">
+            <!-- Loading State -->
+            <div id="loading" class="loading-container">
+                <div class="loading-spinner"></div>
+                <div>Завантажуємо нотатку...</div>
+            </div>
+
+            <!-- Note Content -->
+            <div id="note-container" style="display: none;">
+                <div class="shared-note-card">
+                    <div class="shared-note-header">
+                        <div id="note-avatar" class="shared-note-avatar color-purple">С</div>
+                        <div id="note-title" class="shared-note-title">Заголовок нотатки</div>
+                    </div>
+                    
+                    <div id="note-gallery" class="shared-note-gallery" style="display: none;"></div>
+                    
+                    <div id="note-content" class="shared-note-content"></div>
+                    
+                    <div class="shared-note-meta">
+                        <div class="shared-note-date">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" opacity="0.6">
+                                <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/>
+                            </svg>
+                            <span id="note-date"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="shared-actions">
+                    <button id="copy-note-btn" class="btn btn-primary">
+                        <span class="btn-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                            </svg>
+                        </span>
+                        <span class="btn-text">Скопіювати до себе</span>
+                    </button>
+                    <a href="/" class="btn btn-secondary">
+                        <span class="btn-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                            </svg>
+                        </span>
+                        <span class="btn-text">До додатку</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-container" style="display: none;" class="error-container">
+                <div class="error-icon">😔</div>
+                <div class="error-title">Нотатка не знайдена</div>
+                <p class="error-message">Можливо, посилання застаріло або нотатку було видалено.</p>
+                <a href="/" class="btn btn-primary">
+                    <span class="btn-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                    </span>
+                    <span class="btn-text">Перейти до додатку</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script>
+        // Ініціалізація Telegram Web App
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // Застосування теми Telegram
+        function applyTelegramTheme() {
+            const tp = tg.themeParams || {};
+            const cs = tg.colorScheme || 'light';
+            const root = document.documentElement;
+
+            const bgColor = tp.bg_color || (cs === 'dark' ? '#0f0f10' : '#ffffff');
+            const textColor = tp.text_color || (cs === 'dark' ? '#ffffff' : '#000000');
+            const hintColor = tp.hint_color || (cs === 'dark' ? '#8696a0' : '#6b7280');
+            const buttonColor = tp.button_color || '#3390ec';
+            const secondaryBg = tp.secondary_bg_color || (cs === 'dark' ? '#151617' : '#f5f6f7');
+
+            root.style.setProperty('--bg-primary', bgColor);
+            root.style.setProperty('--bg-secondary', secondaryBg);
+            root.style.setProperty('--text-primary', textColor);
+            root.style.setProperty('--text-secondary', hintColor);
+            root.style.setProperty('--accent', buttonColor);
+            root.style.setProperty('--border', cs === 'dark' ? '#202123' : '#e5e7eb');
+
+            document.body.dataset.theme = cs;
+        }
+
+        applyTelegramTheme();
+
+        // Toast повідомлення
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icons = {
+                success: '✓',
+                error: '✕',
+                info: 'ℹ'
+            };
+            
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || icons.info}</span>
+                <span class="toast-message">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'toastSlideIn 0.3s ease reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Отримання ID нотатки з URL
+        function getSharedNoteId() {
+            const path = window.location.pathname;
+            const match = path.match(/\/shared\/(\d+)/);
+            return match ? match[1] : null;
+        }
+
+        // Форматування тексту
+        function formatText(text) {
+            if (!text) return '';
+            
+            return escapeHtml(text)
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/__(.*?)__/g, '<u>$1</u>')
+                .replace(/~~(.*?)~~/g, '<del>$1</del>')
+                .replace(/`(.*?)`/g, '<code>$1</code>')
+                .replace(/\|\|(.*?)\|\|/g, '<span class="spoiler" onclick="this.classList.toggle(\'revealed\')">$1</span>')
+                .replace(/^> (.+)/gm, '<blockquote>$1</blockquote>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Отримання першої літери
+        function getFirstLetter(text) {
+            if (!text) return 'С';
+            const cleanText = text
+                .replace(/\*\*(.*?)\*\*/g, '$1')
+                .replace(/\*(.*?)\*/g, '$1')
+                .replace(/__(.*?)__/g, '$1')
+                .replace(/~~(.*?)~~/g, '$1')
+                .replace(/`(.*?)`/g, '$1')
+                .replace(/\|\|(.*?)\|\|/g, '$1')
+                .replace(/^> (.+)/gm, '$1')
+                .trim();
+            return cleanText.charAt(0).toUpperCase() || 'С';
+        }
+
+        // Завантаження нотатки
+        async function loadSharedNote() {
+            const shareId = getSharedNoteId();
+            if (!shareId) {
+                showError();
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/notes/shared/${shareId}`);
+                const data = await response.json();
+
+                if (data.success && data.note) {
+                    displayNote(data.note);
+                } else {
+                    showError();
+                }
+            } catch (error) {
+                console.error('Error loading shared note:', error);
+                showError();
+            }
+        }
+
+        // Відображення нотатки
+        function displayNote(note) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('note-container').style.display = 'block';
+
+            // Аватар
+            const avatar = document.getElementById('note-avatar');
+            const color = note.color || 'purple';
+            avatar.className = `shared-note-avatar color-${color}`;
+            avatar.textContent = getFirstLetter(note.title);
+
+            // Заголовок та контент (обидва з форматуванням)
+            document.getElementById('note-title').innerHTML = formatText(note.title || 'Без назви');
+            document.getElementById('note-content').innerHTML = formatText(note.content || '');
+            
+            // Дата
+            const date = new Date(note.date);
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('note-date').textContent = date.toLocaleDateString('uk-UA', options);
+
+            // Галерея
+            if (note.images && note.images.length > 0) {
+                const gallery = document.getElementById('note-gallery');
+                gallery.style.display = 'block';
+                gallery.innerHTML = `
+                    <div class="shared-gallery-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                        </svg>
+                        Галерея (${note.images.length})
+                    </div>
+                    <div class="shared-gallery-grid">
+                        ${note.images.map(img => `
+                            <div class="shared-gallery-item" onclick="openImageViewer('/api/images/${img.file_id}')">
+                                <img src="/api/images/${img.file_id}" alt="Зображення" loading="lazy">
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // Обробник копіювання
+            document.getElementById('copy-note-btn').onclick = copyNoteToUser;
+        }
+
+        // Показ помилки
+        function showError() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error-container').style.display = 'flex';
+        }
+
+        // Копіювання нотатки
+        async function copyNoteToUser() {
+            const shareId = getSharedNoteId();
+            if (!shareId) return;
+
+            const userId = tg.initDataUnsafe?.user?.id || localStorage.getItem('auth_user_id');
+
+            if (!userId) {
+                showToast('Для копіювання потрібно авторизуватися', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/notes/shared/${shareId}/copy`, {
+                    method: 'POST',
+                    headers: {
+                        'X-User-ID': userId.toString(),
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('Нотатка скопійована!', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1500);
+                } else {
+                    showToast('Помилка копіювання', 'error');
+                }
+            } catch (error) {
+                console.error('Error copying note:', error);
+                showToast('Помилка копіювання', 'error');
+            }
+        }
+
+        // Перегляд зображення
+        function openImageViewer(src) {
+            const overlay = document.createElement('div');
+            overlay.className = 'image-viewer-overlay';
+            
+            const img = document.createElement('img');
+            img.src = src;
+            
+            overlay.appendChild(img);
+            document.body.appendChild(overlay);
+            
+            overlay.addEventListener('click', () => {
+                overlay.remove();
+            });
+
+            // Закриття по Escape
+            const handleEscape = (e) => {
+                if (e.key === 'Escape') {
+                    overlay.remove();
+                    document.removeEventListener('keydown', handleEscape);
+                }
+            };
+            document.addEventListener('keydown', handleEscape);
+        }
+
+        // Ініціалізація
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSharedNote();
+            
+            if (tg.ready) {
+                tg.ready();
+            }
+        });
+    </script>
+</body>
+</html>

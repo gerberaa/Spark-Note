@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#6B46C1">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
+    <title>Spark_Notes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="tg-bar">
+                <span class="tg-bar-back" style="visibility:hidden;width:40px;display:inline-block;"></span>
+                <h1 class="title">Spark Notes</h1>
+                <div class="header-buttons">
+                    <button id="sync-btn" class="tg-bar-menu" aria-label="Синхронізувати з каналом" title="Синхронізація" type="button">
+                        <span>🔄</span>
+                    </button>
+                    <button id="profile-btn" class="tg-bar-menu" aria-label="Відкрити профіль" title="Профіль" type="button">
+                        <span class="avatar">Г</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <section class="section">
+                <h2 class="section-title">Мої нотатки</h2>
+                <div id="notes-list" class="notes-list">
+                    <!-- Нотатки будуть додані через JavaScript -->
+                </div>
+            </section>
+
+            <button id="add-note-btn" class="btn btn-primary">
+                <span class="btn-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                    </svg>
+                </span>
+                <span class="btn-text">Нова нотатка</span>
+            </button>
+        </main>
+
+        <!-- Модальне вікно для створення/редагування нотатки -->
+        <div id="note-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-title" class="modal-title">Нова нотатка</h3>
+                    <button id="close-modal" class="close-btn">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="note-color" class="form-label">Колір аватарки</label>
+                        <div class="color-picker">
+                            <div class="color-option color-purple" data-color="purple"></div>
+                            <div class="color-option color-blue" data-color="blue"></div>
+                            <div class="color-option color-red" data-color="red"></div>
+                            <div class="color-option color-green" data-color="green"></div>
+                            <div class="color-option color-yellow" data-color="yellow"></div>
+                            <div class="color-option color-pink" data-color="pink"></div>
+                            <div class="color-option color-indigo" data-color="indigo"></div>
+                            <div class="color-option color-orange" data-color="orange"></div>
+                            <div class="color-option color-teal" data-color="teal"></div>
+                            <div class="color-option color-rose" data-color="rose"></div>
+                            <div class="color-option color-cyan" data-color="cyan"></div>
+                            <div class="color-option color-gray" data-color="gray"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Панель форматування -->
+                    <div class="form-group">
+                        <label class="form-label">Форматування тексту</label>
+                        <div class="formatting-toolbar">
+                            <button type="button" class="format-btn" data-format="bold" title="Жирний (Ctrl+B)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z"/>
+                                </svg>
+                            </button>
+                            <button type="button" class="format-btn" data-format="italic" title="Курсив (Ctrl+I)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z"/>
+                                </svg>
+                            </button>
+                            <button type="button" class="format-btn" data-format="underline" title="Підкреслення (Ctrl+U)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z"/>
+                                </svg>
+                            </button>
+                            <button type="button" class="format-btn" data-format="strikethrough" title="Закреслення (Ctrl+Shift+X)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M6.85 7.08C6.85 4.37 9.45 3 12.24 3c1.64 0 3 .49 3.9 1.28.77.65 1.18 1.39 1.18 2.23 0 .78-.62 1.39-1.39 1.39-.77 0-1.39-.61-1.39-1.39 0-.31-.15-.92-.99-1.28-.64-.27-1.29-.27-1.31-.27-2.44 0-2.44 1.21-2.44 1.21 0 .47.35.85.78 1.01l1.29.33C16.1 8.67 17 9.78 17 11.5c0 2.84-2.87 4.5-5.24 4.5-2.27 0-4.09-.59-5.02-1.43-.56-.51-.97-1.13-.97-1.93 0-.78.62-1.39 1.39-1.39.77 0 1.39.61 1.39 1.39 0 .27.22.83 1.01 1.11.35.13.69.14 1.2.14 1.59 0 2.44-.84 2.44-1.39 0-.52-.29-.77-.77-.99L7.85 10.56C6.74 10.2 6.85 7.08 6.85 7.08zM3 13h18v-2H3z"/>
+                                </svg>
+                            </button>
+                            <div class="toolbar-divider"></div>
+                            <button type="button" class="format-btn" data-format="quote" title="Цитата (Ctrl+Shift+.)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/>
+                                </svg>
+                            </button>
+                            <button type="button" class="format-btn" data-format="code" title="Моноширинний (Ctrl+Shift+M)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0L19.2 12l-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/>
+                                </svg>
+                            </button>
+                            <button type="button" class="format-btn" data-format="spoiler" title="Спойлер (Ctrl+Shift+P)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Галерея зображень -->
+                    <div class="form-group">
+                        <div class="gallery-header">
+                            <label class="form-label">Галерея зображень</label>
+                            <button type="button" class="btn-add-image" data-format="image" title="Додати зображення">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                                </svg>
+                                Додати фото
+                            </button>
+                        </div>
+                        
+                        <div id="image-container" class="image-gallery">
+                            <div class="gallery-drop-zone">
+                                <div class="drop-zone-content">
+                                    <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.3;">
+                                        <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                                    </svg>
+                                    <p>Перетягніть зображення сюди або натисніть "Додати фото"</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Textarea з кнопкою розгортання -->
+                    <div class="textarea-container">
+                        <div class="textarea-header">
+                            <label class="form-label">Текст нотатки</label>
+                            <button type="button" class="btn-fullscreen" id="fullscreen-btn" title="Розгорнути на весь екран">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+                                </svg>
+                                Повний екран
+                            </button>
+                        </div>
+                        <textarea id="note-content" class="textarea" placeholder="Текст нотатки" rows="8" maxlength="2000"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="save-note" class="btn btn-primary">Зберегти</button>
+                    <button id="cancel-note" class="btn btn-secondary">Скасувати</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Приховане поле для завантаження файлів -->
+        <input type="file" id="image-upload" accept="image/*" style="display: none;" multiple>
+
+    <!-- Profile modal (skeleton) -->
+    <div id="profile-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Профіль</h3>
+                <button id="close-profile-modal" class="close-btn">×</button>
+            </div>
+            <div class="modal-body profile-modal-body">
+                <div class="profile-avatar-large">Г</div>
+                <div class="profile-info">
+                    <div class="profile-name">Ім'я Користувача</div>
+                    <div class="profile-sub">@username</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="refresh-profile-btn" class="btn btn-secondary">Оновити профіль</button>
+                <button id="show-auth-code-btn" class="btn btn-primary">Код авторизації</button>
+                <button id="logout-btn" class="btn btn-secondary">Вийти</button>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- Toast notifications container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Confirm Dialog -->
+    <div id="confirm-overlay" class="confirm-overlay">
+        <div class="confirm-dialog">
+            <div id="confirm-title" class="confirm-title">Підтвердження</div>
+            <div id="confirm-message" class="confirm-message"></div>
+            <div class="confirm-buttons">
+                <button id="confirm-cancel" class="confirm-btn confirm-cancel">Скасувати</button>
+                <button id="confirm-ok" class="confirm-btn confirm-ok">Видалити</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <!-- Auth prompt: ask user to authorize via Telegram to persist notes -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Збереження нотаток</h3>
+                <button id="close-auth-modal" class="close-btn">×</button>
+            </div>
+            <div class="modal-body">
+                <p>Щоб ваші нотатки зберігалися для вас між пристроями, увійдіть через Telegram.</p>
+                <p class="muted">Якщо ви вже авторизовані в Telegram WebApp, це повідомлення не з'явиться.</p>
+            </div>
+            <div class="modal-footer">
+                <button id="auth-via-tg" class="btn btn-primary">Авторизуватися через Telegram</button>
+                <button id="auth-skip" class="btn btn-secondary">Пізніше</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+
