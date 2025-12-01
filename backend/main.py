@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional, List
 from telegram.ext import Application
+from telegram.error import Conflict
 from dotenv import load_dotenv
 
 from bot import setup_bot
@@ -56,9 +57,43 @@ async def lifespan(app: FastAPI):
     
     # Startup
     logger.info("Starting Bot...")
-    await bot_app.initialize()
-    await bot_app.start()
-    await bot_app.updater.start_polling(allowed_updates=["message", "callback_query"])
+    try:
+        # Спочатку видаляємо webhook, якщо він встановлений
+        try:
+            await bot_app.bot.delete_webhook(drop_pending_updates=True)
+            logger.info("Webhook deleted (if existed)")
+        except Exception as e:
+            logger.warning(f"Could not delete webhook: {e}")
+        
+        await bot_app.initialize()
+        await bot_app.start()
+        
+        # Запускаємо polling з очищенням старих оновлень
+        try:
+            await bot_app.updater.start_polling(
+                allowed_updates=["message", "callback_query"],
+                drop_pending_updates=True
+            )
+            logger.info("Bot polling started successfully")
+        except Conflict as e:
+            logger.error(f"Bot conflict error: {e}")
+            logger.error("Another bot instance might be running. Trying to delete webhook and retry...")
+            # Спробуємо видалити webhook і повторити
+            try:
+                await bot_app.bot.delete_webhook(drop_pending_updates=True)
+                await asyncio.sleep(2)  # Чекаємо трохи
+                await bot_app.updater.start_polling(
+                    allowed_updates=["message", "callback_query"],
+                    drop_pending_updates=True
+                )
+                logger.info("Bot polling started after webhook deletion")
+            except Exception as retry_error:
+                logger.error(f"Failed to start polling after retry: {retry_error}")
+                raise
+    
+    except Exception as e:
+        logger.error(f"Error starting bot: {e}")
+        # Не зупиняємо сервер, але логуємо помилку
     
     # Запускаємо reminder service в фоні
     logger.info("Starting Reminder Service...")
@@ -72,9 +107,12 @@ async def lifespan(app: FastAPI):
     reminder_task.cancel()
     
     logger.info("Stopping Bot...")
-    await bot_app.updater.stop()
-    await bot_app.stop()
-    await bot_app.shutdown()
+    try:
+        await bot_app.updater.stop()
+        await bot_app.stop()
+        await bot_app.shutdown()
+    except Exception as e:
+        logger.error(f"Error stopping bot: {e}")
 
 app = FastAPI(lifespan=lifespan)
 
