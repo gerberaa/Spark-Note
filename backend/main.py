@@ -19,6 +19,7 @@ from bot import setup_bot
 from storage import NotesStorage
 from telegram_service import TelegramService
 from auth_manager import AuthManager
+from reminder_service import ReminderService
 
 # Load environment variables
 load_dotenv()
@@ -38,26 +39,38 @@ storage = NotesStorage(NOTES_FILE)
 auth_manager = AuthManager()
 bot_app = Application.builder().token(BOT_TOKEN).build()
 tg_service = TelegramService(bot_app.bot, CHANNEL_ID)
+reminder_service = ReminderService(bot_app.bot, storage, CHANNEL_ID)
 
 # Pass services to bot context
 bot_app.bot_data['storage'] = storage
 bot_app.bot_data['tg_service'] = tg_service
 bot_app.bot_data['auth_manager'] = auth_manager
 bot_app.bot_data['channel_id'] = CHANNEL_ID
+bot_app.bot_data['reminder_service'] = reminder_service
 
 setup_bot(bot_app)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    import asyncio
+    
     # Startup
     logger.info("Starting Bot...")
     await bot_app.initialize()
     await bot_app.start()
     await bot_app.updater.start_polling(allowed_updates=["message", "callback_query"])
     
+    # Запускаємо reminder service в фоні
+    logger.info("Starting Reminder Service...")
+    reminder_task = asyncio.create_task(reminder_service.start())
+    
     yield
     
     # Shutdown
+    logger.info("Stopping Reminder Service...")
+    await reminder_service.stop()
+    reminder_task.cancel()
+    
     logger.info("Stopping Bot...")
     await bot_app.updater.stop()
     await bot_app.stop()
@@ -81,6 +94,7 @@ class NoteCreate(BaseModel):
     content: str
     color: Optional[str] = "purple"
     images: Optional[List[dict]] = []
+    reminder_time: Optional[str] = None
 
 class NoteUpdate(BaseModel):
     user_id: str
@@ -88,6 +102,12 @@ class NoteUpdate(BaseModel):
     content: str
     color: Optional[str] = "purple"
     images: Optional[List[dict]] = []
+    reminder_time: Optional[str] = None
+
+class ReminderCreate(BaseModel):
+    user_id: str
+    note_id: int
+    reminder_time: str
 
 # Auth Routes
 @app.post("/api/auth/init")
@@ -261,6 +281,47 @@ async def sync_with_channel():
         logger.error(f"Error syncing with channel: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# Reminder Routes
+@app.post("/api/reminders")
+async def create_reminder(reminder: ReminderCreate):
+    """Створення нагадування для нотатки"""
+    try:
+        success = await reminder_service.schedule_reminder(
+            reminder.user_id, 
+            reminder.note_id, 
+            reminder.reminder_time
+        )
+        if success:
+            return {"success": True, "message": "Нагадування створено"}
+        else:
+            raise HTTPException(status_code=404, detail="Нотатка не знайдена")
+    except Exception as e:
+        logger.error(f"Error creating reminder: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/reminders/{note_id}")
+async def delete_reminder(note_id: int, user_id: str = Query(...)):
+    """Видалення нагадування"""
+    try:
+        success = await reminder_service.cancel_reminder(user_id, note_id)
+        if success:
+            return {"success": True, "message": "Нагадування скасовано"}
+        else:
+            raise HTTPException(status_code=404, detail="Нотатка не знайдена")
+    except Exception as e:
+        logger.error(f"Error deleting reminder: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/reminders")
+async def get_reminders(user_id: str = Query(...)):
+    """Отримання списку нагадувань користувача"""
+    try:
+        reminders = reminder_service.get_pending_reminders(user_id)
+        return {"reminders": reminders}
+    except Exception as e:
+        logger.error(f"Error getting reminders: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # API Routes
 @app.get("/api/notes")
 async def get_notes(user_id: str = Query(...)):
@@ -270,7 +331,7 @@ async def get_notes(user_id: str = Query(...)):
 async def create_note(note: NoteCreate):
     try:
         logger.info(f"Creating note for user_id: {note.user_id}")
-        new_note = await storage.create_note(note.user_id, note.title, note.content, note.color, None, note.images)
+        new_note = await storage.create_note(note.user_id, note.title, note.content, note.color, None, note.images, note.reminder_time)
         logger.info(f"Note created: {new_note}")
         
         # Синхронізація з Telegram каналом
@@ -291,7 +352,7 @@ async def create_note(note: NoteCreate):
 @app.put("/api/notes/{note_id}")
 async def update_note(note_id: int, note: NoteUpdate):
     try:
-        updated_note = await storage.update_note(note.user_id, note_id, note.title, note.content, None, note.color, note.images)
+        updated_note = await storage.update_note(note.user_id, note_id, note.title, note.content, None, note.color, note.images, note.reminder_time)
         if not updated_note:
             raise HTTPException(status_code=404, detail="Note not found")
         
@@ -552,7 +613,7 @@ if __name__ == "__main__":
     hostname = socket.gethostname()
     local_ip = socket.gethostbyname(hostname)
     
-    print(f"\n🚀 Server running at:")
+    print(f"\nServer running at:")
     print(f"   Local:   http://localhost:{port}")
     print(f"   Network: http://{local_ip}:{port}\n")
     

@@ -153,6 +153,21 @@
                         </div>
                         <textarea id="note-content" class="textarea" placeholder="Текст нотатки" rows="8" maxlength="2000"></textarea>
                     </div>
+                    
+                    <!-- Нагадування -->
+                    <div class="form-group">
+                        <div class="reminder-header">
+                            <label class="form-label">🔔 Нагадування</label>
+                            <label class="reminder-toggle">
+                                <input type="checkbox" id="reminder-enabled">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div id="reminder-settings" class="reminder-settings" style="display: none;">
+                            <input type="datetime-local" id="reminder-datetime" class="reminder-input">
+                            <p class="reminder-hint">Отримаєш сповіщення в Telegram</p>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button id="save-note" class="btn btn-primary">Зберегти</button>

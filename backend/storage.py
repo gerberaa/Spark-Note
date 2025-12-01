@@ -35,7 +35,7 @@ class NotesStorage:
         data = self._load_raw()
         return data.get(str(user_id), [])
 
-    async def create_note(self, user_id: str, title: str, content: str, color: str = "purple", message_id: Optional[int] = None, images: Optional[List[Dict]] = None) -> Dict:
+    async def create_note(self, user_id: str, title: str, content: str, color: str = "purple", message_id: Optional[int] = None, images: Optional[List[Dict]] = None, reminder_time: Optional[str] = None) -> Dict:
         data = self._load_raw()
         user_id = str(user_id)
         if user_id not in data:
@@ -46,20 +46,22 @@ class NotesStorage:
         
         new_note = {
             'id': note_id,
-            'user_id': user_id,  # Зберігаємо user_id
+            'user_id': user_id,
             'title': title,
             'content': content,
             'color': color,
             'date': datetime.now().isoformat(),
-            'message_id': message_id,  # ID повідомлення в каналі/чаті
-            'images': images or []  # Масив зображень з позиціями та розмірами
+            'message_id': message_id,
+            'images': images or [],
+            'reminder_time': reminder_time,
+            'reminder_sent': False
         }
         
-        data[user_id].insert(0, new_note) # Add to top
+        data[user_id].insert(0, new_note)
         self._save_raw(data)
         return new_note
 
-    async def update_note(self, user_id: str, note_id: int, title: str, content: str, message_id: Optional[int] = None, color: str = "purple", images: Optional[List[Dict]] = None) -> Optional[Dict]:
+    async def update_note(self, user_id: str, note_id: int, title: str, content: str, message_id: Optional[int] = None, color: str = "purple", images: Optional[List[Dict]] = None, reminder_time: Optional[str] = None) -> Optional[Dict]:
         data = self._load_raw()
         user_id = str(user_id)
         if user_id not in data:
@@ -75,6 +77,9 @@ class NotesStorage:
                     note['message_id'] = message_id
                 if images is not None:
                     note['images'] = images
+                if reminder_time is not None:
+                    note['reminder_time'] = reminder_time
+                    note['reminder_sent'] = False
                 self._save_raw(data)
                 return note
         return None

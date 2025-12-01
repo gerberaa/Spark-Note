@@ -323,8 +323,204 @@ function clearUserData() {
 
 function truncateWithEllipsis(str, max = 26) {
     if (typeof str !== 'string') return '';
-    if (str.length <= max) return str;
-    return str.slice(0, max).trimEnd() + '...';
+    
+    // Функція для підрахунку тільки літер та цифр (без пробілів та спецсимволів)
+    function countRealChars(text) {
+        // Видаляємо markdown форматування
+        let clean = text
+            .replace(/\*\*(.*?)\*\*/g, '$1')           // **жирний**
+            .replace(/\*(.*?)\*/g, '$1')               // *курсив*
+            .replace(/__(.*?)__/g, '$1')               // __підкреслення__
+            .replace(/~~(.*?)~~/g, '$1')               // ~~закреслення~~
+            .replace(/`(.*?)`/g, '$1')                 // `код`
+            .replace(/\|\|(.*?)\|\|/g, '$1')           // ||спойлер||
+            .replace(/^> (.+)/gm, '$1')                // > цитата
+            .replace(/\n/g, ' ');                      // переноси рядків
+        
+        // Видаляємо пробіли та спецсимволи, залишаємо тільки літери та цифри
+        return clean.replace(/[\s\W_]/g, '').length;
+    }
+    
+    // Рахуємо реальну кількість символів (без пробілів та спецсимволів)
+    const realCharCount = countRealChars(str);
+    
+    // Якщо реальних символів менше або дорівнює max, повертаємо оригінал
+    if (realCharCount <= max) return str;
+    
+    // Проходимо по тексту і рахуємо реальні символи
+    let realCharsCounted = 0;
+    let result = '';
+    let i = 0;
+    
+    while (i < str.length && realCharsCounted < max) {
+        const char = str[i];
+        const nextTwo = str.slice(i, i + 2);
+        
+        // Обробка markdown тегів
+        if (nextTwo === '**') {
+            const endIndex = str.indexOf('**', i + 2);
+            if (endIndex !== -1) {
+                const content = str.slice(i + 2, endIndex);
+                const contentRealChars = countRealChars(content);
+                if (realCharsCounted + contentRealChars <= max) {
+                    result += str.slice(i, endIndex + 2);
+                    realCharsCounted += contentRealChars;
+                    i = endIndex + 2;
+                } else {
+                    // Обрізаємо контент
+                    for (let j = 0; j < content.length && realCharsCounted < max; j++) {
+                        const c = content[j];
+                        if (/[a-zA-Zа-яА-ЯёЁіІїЇєЄ0-9]/.test(c)) {
+                            realCharsCounted++;
+                        }
+                        result += c;
+                    }
+                    break;
+                }
+            } else {
+                i += 2;
+            }
+        } else if (char === '*' && str[i + 1] !== '*') {
+            const endIndex = str.indexOf('*', i + 1);
+            if (endIndex !== -1) {
+                const content = str.slice(i + 1, endIndex);
+                const contentRealChars = countRealChars(content);
+                if (realCharsCounted + contentRealChars <= max) {
+                    result += str.slice(i, endIndex + 1);
+                    realCharsCounted += contentRealChars;
+                    i = endIndex + 1;
+                } else {
+                    for (let j = 0; j < content.length && realCharsCounted < max; j++) {
+                        const c = content[j];
+                        if (/[a-zA-Zа-яА-ЯёЁіІїЇєЄ0-9]/.test(c)) {
+                            realCharsCounted++;
+                        }
+                        result += c;
+                    }
+                    break;
+                }
+            } else {
+                result += char;
+                if (/[a-zA-Zа-яА-ЯёЁіІїЇєЄ0-9]/.test(char)) {
+                    realCharsCounted++;
+                }
+                i++;
+            }
+        } else if (nextTwo === '__') {
+            const endIndex = str.indexOf('__', i + 2);
+            if (endIndex !== -1) {
+                const content = str.slice(i + 2, endIndex);
+                const contentRealChars = countRealChars(content);
+                if (realCharsCounted + contentRealChars <= max) {
+                    result += str.slice(i, endIndex + 2);
+                    realCharsCounted += contentRealChars;
+                    i = endIndex + 2;
+                } else {
+                    for (let j = 0; j < content.length && realCharsCounted < max; j++) {
+                        const c = content[j];
+                        if (/[a-zA-Zа-яА-ЯёЁіІїЇєЄ0-9]/.test(c)) {
+                            realCharsCounted++;
+                        }
+                        result += c;
+                    }
+                    break;
+                }
+            } else {
+                i += 2;
+            }
+        } else if (nextTwo === '~~') {
+            const endIndex = str.indexOf('~~', i + 2);
+            if (endIndex !== -1) {
+                const content = str.slice(i + 2, endIndex);
+                const contentRealChars = countRealChars(content);
+                if (realCharsCounted + contentRealChars <= max) {
+                    result += str.slice(i, endIndex + 2);
+                    realCharsCounted += contentRealChars;
+                    i = endIndex + 2;
+                } else {
+                    for (let j = 0; j < content.length && realCharsCounted < max; j++) {
+                        const c = content[j];
+                        if (/[a-zA-Zа-яА-ЯёЁіІїЇєЄ0-9]/.test(c)) {
+                            realCharsCounted++;
+                        }
+                        result += c;
+                    }
+                    break;
+                }
+            } else {
+                i += 2;
+            }
+        } else if (char === '`') {
+            const endIndex = str.indexOf('`', i + 1);
+            if (endIndex !== -1) {
+                const content = str.slice(i + 1, endIndex);
+                const contentRealChars = countRealChars(content);
+                if (realCharsCounted + contentRealChars <= max) {
+                    result += str.slice(i, endIndex + 1);
+                    realCharsCounted += contentRealChars;
+                    i = endIndex + 1;
+                } else {
+                    for (let j = 0; j < content.length && realCharsCounted < max; j++) {
+                        const c = content[j];
+                        if (/[a-zA-Zа-яА-ЯёЁіІїЇєЄ0-9]/.test(c)) {
+                            realCharsCounted++;
+                        }
+                        result += c;
+                    }
+                    break;
+                }
+            } else {
+                result += char;
+                i++;
+            }
+        } else if (nextTwo === '||') {
+            const endIndex = str.indexOf('||', i + 2);
+            if (endIndex !== -1) {
+                const content = str.slice(i + 2, endIndex);
+                const contentRealChars = countRealChars(content);
+                if (realCharsCounted + contentRealChars <= max) {
+                    result += str.slice(i, endIndex + 2);
+                    realCharsCounted += contentRealChars;
+                    i = endIndex + 2;
+                } else {
+                    for (let j = 0; j < content.length && realCharsCounted < max; j++) {
+                        const c = content[j];
+                        if (/[a-zA-Zа-яА-ЯёЁіІїЇєЄ0-9]/.test(c)) {
+                            realCharsCounted++;
+                        }
+                        result += c;
+                    }
+                    break;
+                }
+            } else {
+                i += 2;
+            }
+        } else {
+            // Звичайний символ
+            result += char;
+            // Рахуємо тільки якщо це літера або цифра
+            if (/[a-zA-Zа-яА-ЯёЁіІїЇєЄ0-9]/.test(char)) {
+                realCharsCounted++;
+            }
+            i++;
+        }
+    }
+    
+    // Видаляємо незавершені markdown теги
+    result = result
+        .replace(/\*\*[^*]*$/, '')
+        .replace(/\*[^*]*$/, '')
+        .replace(/__[^_]*$/, '')
+        .replace(/~~[^~]*$/, '')
+        .replace(/`[^`]*$/, '')
+        .replace(/\|\|[^|]*$/, '');
+    
+    // Додаємо три крапки, якщо текст був обрізаний
+    if (result.length < str.length || realCharsCounted >= max) {
+        result = result.trimEnd() + '...';
+    }
+    
+    return result;
 }
 
 // Елементи DOM - будуть ініціалізовані після завантаження DOM
@@ -473,10 +669,109 @@ function openCreateModal() {
         imageManager.clear();
     }
     
+    // Очищаємо нагадування
+    clearReminderSettings();
+    
     if (noteModal) {
         noteModal.classList.add('active');
         hideAddButton(); // Приховуємо кнопку додавання
     }
+}
+
+// Функції для роботи з нагадуваннями
+function initReminderSettings() {
+    const reminderCheckbox = document.getElementById('reminder-enabled');
+    const reminderSettings = document.getElementById('reminder-settings');
+    const reminderDatetime = document.getElementById('reminder-datetime');
+    
+    if (reminderCheckbox && reminderSettings) {
+        reminderCheckbox.addEventListener('change', () => {
+            reminderSettings.style.display = reminderCheckbox.checked ? 'block' : 'none';
+            
+            // Встановлюємо мінімальну дату (зараз + 5 хвилин)
+            if (reminderCheckbox.checked && reminderDatetime) {
+                const now = new Date();
+                now.setMinutes(now.getMinutes() + 5);
+                const minDateTime = now.toISOString().slice(0, 16);
+                reminderDatetime.min = minDateTime;
+                
+                // Якщо значення не встановлено, ставимо +1 годину
+                if (!reminderDatetime.value) {
+                    now.setMinutes(now.getMinutes() + 55); // +1 година від поточного часу
+                    reminderDatetime.value = now.toISOString().slice(0, 16);
+                }
+            }
+        });
+    }
+}
+
+function clearReminderSettings() {
+    const reminderCheckbox = document.getElementById('reminder-enabled');
+    const reminderSettings = document.getElementById('reminder-settings');
+    const reminderDatetime = document.getElementById('reminder-datetime');
+    
+    if (reminderCheckbox) reminderCheckbox.checked = false;
+    if (reminderSettings) reminderSettings.style.display = 'none';
+    if (reminderDatetime) reminderDatetime.value = '';
+}
+
+function getReminderTime() {
+    const reminderCheckbox = document.getElementById('reminder-enabled');
+    const reminderDatetime = document.getElementById('reminder-datetime');
+
+    if (reminderCheckbox && reminderCheckbox.checked && reminderDatetime && reminderDatetime.value) {
+        const reminderDate = new Date(reminderDatetime.value);
+        const now = new Date();
+
+        // Перевіряємо що час нагадування не в минулому
+        if (reminderDate <= now) {
+            // Показуємо попередження
+            const timeDiff = now - reminderDate;
+            const minutesAgo = Math.floor(timeDiff / (1000 * 60));
+
+            if (minutesAgo < 1) {
+                toast.error('Час нагадування не може бути в минулому!');
+                return null;
+            } else {
+                toast.error(`Час нагадування минув на ${minutesAgo} хвилин!`);
+                return null;
+            }
+        }
+
+        return reminderDate.toISOString();
+    }
+    return null;
+}
+
+function setReminderTime(isoTime) {
+    const reminderCheckbox = document.getElementById('reminder-enabled');
+    const reminderSettings = document.getElementById('reminder-settings');
+    const reminderDatetime = document.getElementById('reminder-datetime');
+    
+    if (isoTime && reminderCheckbox && reminderSettings && reminderDatetime) {
+        reminderCheckbox.checked = true;
+        reminderSettings.style.display = 'block';
+        // Конвертуємо ISO в локальний формат для datetime-local
+        const date = new Date(isoTime);
+        reminderDatetime.value = date.toISOString().slice(0, 16);
+    } else {
+        clearReminderSettings();
+    }
+}
+
+function formatReminderDate(isoTime) {
+    if (!isoTime) return '';
+    const date = new Date(isoTime);
+    const now = new Date();
+    
+    const options = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+    const formatted = date.toLocaleDateString('uk-UA', options);
+    
+    // Перевіряємо чи нагадування в минулому
+    if (date < now) {
+        return `⏰ ${formatted} (прострочено)`;
+    }
+    return `🔔 ${formatted}`;
 }
 
 // Відкриття модального вікна для редагування
@@ -509,11 +804,14 @@ function editNote(index) {
     // Встановлюємо колір нотатки
     selectedColor = note.color || 'purple';
     setSelectedColor(selectedColor);
-    
+
     // Завантажуємо зображення
     if (imageManager) {
         imageManager.loadImages(note.images || []);
     }
+
+    // Завантажуємо нагадування
+    setReminderTime(note.reminder_time);
     
     if (noteModal) {
         noteModal.classList.add('active');
@@ -529,7 +827,8 @@ function viewNote(index) {
     
     const titleEl = modal.querySelector('#view-modal-title');
     if (titleEl) {
-        titleEl.innerHTML = formatText(note.title || 'Без назви');
+        const truncatedTitle = truncateWithEllipsis(note.title || 'Без назви', 26);
+        titleEl.innerHTML = formatText(truncatedTitle);
         titleEl.classList.add('formatted-text');
         titleEl.setAttribute('title', note.title || '');
     }
@@ -888,18 +1187,33 @@ function renderNotes() {
         return;
     }
 
-    notesList.innerHTML = notes.map((note, index) => `
-        <div class="note-card" data-index="${index}">
-            <div class="note-card-header">
-                <div class="note-avatar ${note.color ? `color-${note.color}` : 'color-purple'}">${getFirstLetter(note.title)}</div>
-                <div class="note-info">
-                    <div class="note-title formatted-text" title="${escapeHtml(note.title)}">${formatText(truncateWithEllipsis(note.title))}</div>
-                    <div class="note-date">${formatDate(note.date)}</div>
-                </div>
+    notesList.innerHTML = notes.map((note, index) => {
+        const reminderText = formatReminderTime(note.reminder_time);
+        const reminderStatus = getReminderStatus(note.reminder_time);
+        const isPinned = isNotePinned(note);
+        const reminderIcon = getReminderIcon(reminderStatus);
+        const reminderBadge = reminderText ? `
+            <div class="note-reminder reminder-${reminderStatus}">
+                <span class="reminder-icon">${reminderIcon}</span>
+                <span class="reminder-text">${reminderText}</span>
+                ${isPinned ? '<span class="pinned-indicator">📌</span>' : ''}
             </div>
-            <div class="note-content formatted-text">${formatText(note.content)}</div>
-        </div>
-    `).join('');
+        ` : '';
+
+        return `
+            <div class="note-card ${isPinned ? 'pinned' : ''}" data-index="${index}">
+                <div class="note-card-header">
+                    <div class="note-avatar ${note.color ? `color-${note.color}` : 'color-purple'}">${getFirstLetter(note.title)}</div>
+                    <div class="note-info">
+                        <div class="note-title formatted-text" title="${escapeHtml(note.title)}">${formatText(truncateWithEllipsis(note.title))}</div>
+                        <div class="note-date">${formatDate(note.date)}</div>
+                    </div>
+                </div>
+                <div class="note-content formatted-text">${formatText(note.content)}</div>
+                ${reminderBadge}
+            </div>
+        `;
+    }).join('');
 
     // Додаємо обробники подій
     document.querySelectorAll('.note-card').forEach(card => {
@@ -1352,6 +1666,7 @@ async function saveNoteHandler() {
         
         try {
             const images = imageManager.getImages();
+            const reminderTime = getReminderTime();
             const response = await fetch(`/api/notes/${note.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
@@ -1360,7 +1675,8 @@ async function saveNoteHandler() {
                     title: title,
                     content: content,
                     color: selectedColor,
-                    images: images
+                    images: images,
+                    reminder_time: reminderTime
                 })
             });
             
@@ -1381,6 +1697,7 @@ async function saveNoteHandler() {
         // Створення
         try {
             const images = imageManager.getImages();
+            const reminderTime = getReminderTime();
             const response = await fetch('/api/notes', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1389,7 +1706,8 @@ async function saveNoteHandler() {
                     title: title,
                     content: content,
                     color: selectedColor,
-                    images: images
+                    images: images,
+                    reminder_time: reminderTime
                 })
             });
             
@@ -1449,6 +1767,104 @@ function formatDate(dateString) {
         month: '2-digit',
         year: 'numeric'
     });
+}
+
+// Форматування часу нагадування
+function formatReminderTime(reminderTimeString) {
+    if (!reminderTimeString) return null;
+
+    try {
+        const reminderDate = new Date(reminderTimeString);
+        const now = new Date();
+
+        // Якщо нагадування вже минуло
+        if (reminderDate < now) {
+            return null;
+        }
+
+        const diff = reminderDate - now;
+        const minutes = Math.floor(diff / 60000);
+        const hours = Math.floor(diff / 3600000);
+        const days = Math.floor(diff / 86400000);
+
+        if (minutes < 1) return 'зараз';
+        if (minutes < 60) return `через ${minutes} хв`;
+        if (hours < 24) return `через ${hours} год`;
+        if (days < 7) return `через ${days} дн`;
+
+        return reminderDate.toLocaleDateString('uk-UA', {
+            day: '2-digit',
+            month: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    } catch (error) {
+        console.error('Error formatting reminder time:', error);
+        return null;
+    }
+}
+
+// Отримання статусу нагадування для стилізації
+function getReminderStatus(reminderTimeString) {
+    if (!reminderTimeString) return null;
+
+    try {
+        const reminderDate = new Date(reminderTimeString);
+        const now = new Date();
+
+        if (reminderDate < now) {
+            return 'expired'; // Минув час
+        }
+
+        const diff = reminderDate - now;
+        const minutes = Math.floor(diff / 60000);
+        const hours = Math.floor(diff / 3600000);
+        const days = Math.floor(diff / 86400000);
+
+        if (minutes < 5) return 'urgent'; // Дуже скоро
+        if (minutes < 30) return 'soon'; // Скоро
+        if (hours < 24) return 'today'; // Сьогодні
+        if (days < 7) return 'week'; // Цього тижня
+        return 'future'; // В майбутньому
+    } catch (error) {
+        console.error('Error getting reminder status:', error);
+        return null;
+    }
+}
+
+function getReminderIcon(status) {
+    switch (status) {
+        case 'urgent':
+            return '🚨';
+        case 'soon':
+            return '⚡';
+        case 'today':
+            return '⏰';
+        case 'week':
+            return '📅';
+        case 'future':
+            return '🗓️';
+        case 'expired':
+            return '⏱️';
+        default:
+            return '🔔';
+    }
+}
+
+// Визначення чи нотатка постійно на нагадуванні
+function isNotePinned(note) {
+    if (!note || !note.reminder_time) return false;
+
+    try {
+        const reminderDate = new Date(note.reminder_time);
+        const now = new Date();
+
+        // Якщо нагадування є і час ще не настав
+        return reminderDate > now;
+    } catch (error) {
+        console.error('Error checking if note is pinned:', error);
+        return false;
+    }
 }
 
 // Екранування HTML
@@ -1878,7 +2294,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Ініціалізуємо форматування тексту
     initTextFormatting();
-    initColorPicker();
+    
+    // Ініціалізуємо нагадування
+    initReminderSettings();
 });
 
 if (authViaTgBtn) {
