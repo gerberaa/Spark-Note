@@ -18,6 +18,7 @@ from dotenv import load_dotenv
 
 from bot import setup_bot
 from storage import NotesStorage
+from supabase_storage import SupabaseStorage
 from telegram_service import TelegramService
 from auth_manager import AuthManager
 from reminder_service import ReminderService
@@ -28,6 +29,9 @@ load_dotenv()
 # Configuration
 BOT_TOKEN = os.getenv("BOT_TOKEN", "8190656593:AAGDoWrEyrO5U9Jfew0bp_Im0VgfrfyiMZw")
 CHANNEL_ID = os.getenv("CHANNEL_ID") # Add this to .env
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 NOTES_FILE = os.path.join(DATA_DIR, "notes.json")
 
@@ -36,7 +40,13 @@ logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s
 logger = logging.getLogger(__name__)
 
 # Services
-storage = NotesStorage(NOTES_FILE)
+if SUPABASE_URL and SUPABASE_KEY:
+    storage = SupabaseStorage(SUPABASE_URL, SUPABASE_KEY)
+    logger.info("Using Supabase Storage")
+else:
+    storage = NotesStorage(NOTES_FILE)
+    logger.info("Using Local File Storage")
+
 auth_manager = AuthManager()
 bot_app = Application.builder().token(BOT_TOKEN).build()
 tg_service = TelegramService(bot_app.bot, CHANNEL_ID)

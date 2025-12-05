@@ -170,3 +170,22 @@ class NotesStorage:
         
         data[user_id].insert(0, note)
         self._save_raw(data)
+
+    async def get_all_notes_with_reminders(self) -> List[Dict]:
+        data = self._load_raw()
+        notes_with_reminders = []
+        for user_id, notes in data.items():
+            for note in notes:
+                if note.get('reminder_time') and not note.get('reminder_sent', False):
+                    notes_with_reminders.append(note)
+        return notes_with_reminders
+
+    async def mark_reminder_sent(self, user_id: str, note_id: int):
+        data = self._load_raw()
+        user_id = str(user_id)
+        if user_id in data:
+            for note in data[user_id]:
+                if note['id'] == note_id:
+                    note['reminder_sent'] = True
+                    self._save_raw(data)
+                    return

@@ -38,37 +38,39 @@ class ReminderService:
 
         # Використовуємо UTC час для коректного порівняння
         now = datetime.now(timezone.utc)
-        data = self.storage._load_raw()
+        
+        # Get all notes with pending reminders
+        notes_with_reminders = await self.storage.get_all_notes_with_reminders()
 
-        for user_id, notes in data.items():
-            for note in notes:
-                reminder_time = note.get('reminder_time')
-                reminder_sent = note.get('reminder_sent', False)
+        for note in notes_with_reminders:
+            user_id = note.get('user_id')
+            reminder_time = note.get('reminder_time')
+            
+            if not user_id:
+                continue
 
-                if reminder_time and not reminder_sent:
-                    try:
-                        # Парсимо час нагадування, підтримуючи різні формати
-                        if reminder_time.endswith('Z'):
-                            reminder_dt = datetime.fromisoformat(reminder_time.replace('Z', '+00:00'))
-                        else:
-                            reminder_dt = datetime.fromisoformat(reminder_time)
+            try:
+                # Парсимо час нагадування, підтримуючи різні формати
+                if reminder_time.endswith('Z'):
+                    reminder_dt = datetime.fromisoformat(reminder_time.replace('Z', '+00:00'))
+                else:
+                    reminder_dt = datetime.fromisoformat(reminder_time)
 
-                        # Якщо час нагадування без timezone, припускаємо що це UTC
-                        if reminder_dt.tzinfo is None:
-                            reminder_dt = reminder_dt.replace(tzinfo=timezone.utc)
+                # Якщо час нагадування без timezone, припускаємо що це UTC
+                if reminder_dt.tzinfo is None:
+                    reminder_dt = reminder_dt.replace(tzinfo=timezone.utc)
 
-                        # Якщо час нагадування настав
-                        if now >= reminder_dt:
-                            await self.send_reminder(user_id, note)
+                # Якщо час нагадування настав
+                if now >= reminder_dt:
+                    await self.send_reminder(user_id, note)
 
-                            # Позначаємо що нагадування відправлено
-                            note['reminder_sent'] = True
-                            self.storage._save_raw(data)
+                    # Позначаємо що нагадування відправлено
+                    await self.storage.mark_reminder_sent(user_id, note['id'])
 
-                            logger.info(f"✅ Reminder sent for note {note['id']} to user {user_id}")
+                    logger.info(f"✅ Reminder sent for note {note['id']} to user {user_id}")
 
-                    except Exception as e:
-                        logger.error(f"Error processing reminder for note {note.get('id')}: {e}")
+            except Exception as e:
+                logger.error(f"Error processing reminder for note {note.get('id')}: {e}")
     
     async def send_reminder(self, user_id: str, note: Dict):
         """Відправка нагадування користувачу"""
