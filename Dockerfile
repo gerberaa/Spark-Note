@@ -12,5 +12,9 @@ COPY . .
 # Порт
 EXPOSE 8000
 
-# Запуск
+# Environment для уникнення конфліктів
+ENV PYTHONUNBUFFERED=1
+ENV TELEGRAM_BOT_SINGLE_INSTANCE=1
+
+# Запуск з graceful shutdown
 CMD ["python", "backend/main.py"]

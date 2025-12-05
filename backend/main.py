@@ -70,10 +70,11 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting Bot...")
     try:
-        # Спочатку видаляємо webhook, якщо він встановлений
+        # Агресивно очищуємо webhook та чекаємо
         try:
             await bot_app.bot.delete_webhook(drop_pending_updates=True)
             logger.info("Webhook deleted (if existed)")
+            await asyncio.sleep(3)  # Чекаємо щоб Telegram обробив видалення
         except Exception as e:
             logger.warning(f"Could not delete webhook: {e}")
         
@@ -81,27 +82,32 @@ async def lifespan(app: FastAPI):
         await bot_app.start()
         
         # Запускаємо polling з очищенням старих оновлень
-        try:
-            await bot_app.updater.start_polling(
-                allowed_updates=["message", "callback_query"],
-                drop_pending_updates=True
-            )
-            logger.info("Bot polling started successfully")
-        except Conflict as e:
-            logger.error(f"Bot conflict error: {e}")
-            logger.error("Another bot instance might be running. Trying to delete webhook and retry...")
-            # Спробуємо видалити webhook і повторити
+        max_retries = 3
+        for attempt in range(max_retries):
             try:
-                await bot_app.bot.delete_webhook(drop_pending_updates=True)
-                await asyncio.sleep(2)  # Чекаємо трохи
                 await bot_app.updater.start_polling(
                     allowed_updates=["message", "callback_query"],
                     drop_pending_updates=True
                 )
-                logger.info("Bot polling started after webhook deletion")
-            except Exception as retry_error:
-                logger.error(f"Failed to start polling after retry: {retry_error}")
-                raise
+                logger.info("Bot polling started successfully")
+                break
+            except Conflict as e:
+                logger.error(f"Bot conflict error (attempt {attempt + 1}/{max_retries}): {e}")
+                if attempt < max_retries - 1:
+                    logger.info("Waiting for other instance to stop...")
+                    await bot_app.bot.delete_webhook(drop_pending_updates=True)
+                    await asyncio.sleep(10)  # Чекаємо довше щоб інший екземпляр зупинився
+                else:
+                    logger.error("Max retries reached, continuing without bot polling")
+                    # Не зупиняємо сервер, тільки бот не працюватиме
+                    break
+            except Exception as e:
+                logger.error(f"Unexpected error starting polling: {e}")
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(5)
+                else:
+                    logger.error("Failed to start bot after all retries")
+                    break
     
     except Exception as e:
         logger.error(f"Error starting bot: {e}")
