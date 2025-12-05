@@ -24,7 +24,9 @@ from auth_manager import AuthManager
 from reminder_service import ReminderService
 
 # Load environment variables
-load_dotenv()
+# Explicitly load .env from the backend directory
+env_path = os.path.join(os.path.dirname(__file__), '.env')
+load_dotenv(env_path)
 
 # Configuration
 BOT_TOKEN = os.getenv("BOT_TOKEN", "8190656593:AAGDoWrEyrO5U9Jfew0bp_Im0VgfrfyiMZw")
